@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DARK QUIZ</title>
+  <style>
+    body{margin:0;font-family:Arial,sans-serif;background:#0b0b0b;color:#fff;display:flex;justify-content:center;align-items:center;height:100vh;}
+    .screen{display:none;background:#151515;width:100%;max-width:420px;height:100%;padding:20px;box-sizing:border-box;text-align:center;}
+    .active{display:block;}
+    .btn{width:100%;padding:14px;margin:8px 0;border:none;border-radius:8px;background:#2b2b2b;color:#fff;font-size:16px;cursor:pointer;}
+    .btn:active{background:#444;}
+    #question{min-height:70px;margin:15px 0;font-size:18px;}
+    #status{font-size:13px;color:#0f0;}
+    #footer{position:fixed;bottom:6px;right:10px;font-size:11px;color:#777;}
+  </style>
+</head>
+<body>
+
+<div id="menu" class="screen active">
+  <h1>DARK QUIZ</h1>
+  <p>Inspirado no Gênio Quiz. Extremamente difícil.</p>
+  <button id="btnPlay" class="btn">JOGAR</button>
+  <button id="btnCode" class="btn">INSERIR UM CÓDIGO</button>
+</div>
+
+<div id="code" class="screen">
+  <h1>INSIRA UM CÓDIGO</h1>
+  <p>Digite o código secreto</p>
+  <input id="codeInput" type="text" style="width:100%;padding:12px;border-radius:8px;border:none;margin:10px 0;font-size:16px;" />
+  <button id="btnAcceptCode" class="btn">ACEITAR</button>
+  <p id="codeMsg" style="color:red;min-height:20px;"></p>
+  <button id="btnBackMenu" class="btn">VOLTAR</button>
+</div>
+
+<div id="quiz" class="screen">
+  <div id="answerList" style="display:none;position:absolute;right:10px;top:10px;width:160px;height:90%;overflow:auto;font-size:12px;color:#0f0;text-align:left;"></div>
+  <div id="question"></div>
+  <div id="answers"></div>
+  <div id="status"></div>
+</div>
+
+<div id="death" class="screen">
+  <h1>VOCÊ MORREU 💀</h1>
+  <button id="btnRetry" class="btn">VOLTAR AO MENU</button>
+</div>
+
+<div id="win" class="screen">
+  <h1>VOCÊ VENCEU 😈</h1>
+  <button id="btnAgain" class="btn">VOLTAR AO MENU</button>
+</div>
+
+<div id="footer">Dark Lord © Todos os direitos reservados</div>
+
+<script>
+// =======================
+// BANCO DE PERGUNTAS
+// =======================
+const questions = [];
+
+// Perguntas iniciais troll/difíceis
+questions.push(
+  {q:'Esta pergunta depende da anterior. Qual alternativa faz sentido?', o:['Nenhuma','Todas','Esta','Depende'], c:2},
+  {q:'Use a resposta da pergunta 1. Qual índice ela representa?', o:['0','1','2','3'], c:2},
+  {q:'Qual frase é verdadeira?', o:['Esta é falsa','A B está certa','Nenhuma','Esta é verdadeira'], c:3},
+  {q:'Errar de propósito é errar?', o:['Sim','Não','Às vezes','Sempre'], c:0},
+  {q:'Qual alternativa NÃO deve ser escolhida?', o:['A','B','C','D'], c:1}
+);
+
+// Gera até 100 perguntas difíceis
+for(let i = questions.length; i < 100; i++){
+  questions.push({
+    q: `PERGUNTA ${i+1}: a resposta está escondida no raciocínio, não no texto.` ,
+    o: ['Talvez','Impossível','Errada','Correta'],
+    c: 3
+  });
+}
+
+// =======================
+// ESTADO DO JOGO
+// =======================
+let current = 0;
+let revealAnswers = false;
+
+const qEl = document.getElementById('question');
+const aEl = document.getElementById('answers');
+const sEl = document.getElementById('status');
+const listEl = document.getElementById('answerList');
+
+function show(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function startGame(){
+  current = 0;
+  revealAnswers = false;
+  show('quiz');
+  load();
+}
+
+function openCode(){
+  document.getElementById('codeInput').value='';
+  document.getElementById('codeMsg').textContent='';
+  show('code');
+}
+
+function confirmCode(){
+  const code = document.getElementById('codeInput').value.trim().toLowerCase();
+
+  if(code === 'jegue'){
+    current = 49; // questão 50
+    show('quiz');
+    load();
+    return;
+  }
+
+  if(code === 'darkgames'){
+    revealAnswers = true;
+    show('quiz');
+    load();
+    return;
+  }
+
+  if(code === 'darklord'){
+    current = 99; // questão 100
+    show('quiz');
+    load();
+    return;
+  }
+
+  document.getElementById('codeMsg').textContent = 'Esse código não existe';
+}
+
+function load(){
+  const q = questions[current];
+  sEl.textContent = `Pergunta ${current+1} / ${questions.length}`;
+  qEl.textContent = q.q;
+  aEl.innerHTML = '';
+
+  if(revealAnswers){
+    listEl.style.display = 'block';
+    listEl.innerHTML = '';
+    for(let i=0;i<questions.length;i++){
+      listEl.innerHTML += `Questão ${i+1}: a resposta<br>`;
+    }
+  } else {
+    listEl.style.display = 'none';
+  }
+
+  q.o.forEach((txt, idx)=>{
+    const b = document.createElement('button');
+    b.className = 'btn';
+    b.textContent = txt;
+    b.onclick = ()=>check(idx);
+    aEl.appendChild(b);
+  });
+}
+
+function check(i){
+  if(i === questions[current].c){
+    current++;
+    if(current >= questions.length){
+      show('win');
+    } else {
+      load();
+    }
+  } else {
+    show('death');
+  }
+}
+
+// =======================
+// BOTÕES
+// =======================
+btnPlay.onclick = startGame;
+btnCode.onclick = openCode;
+btnAcceptCode.onclick = confirmCode;
+btnBackMenu.onclick = ()=>show('menu');
+btnRetry.onclick = ()=>show('menu');
+btnAgain.onclick = ()=>show('menu');
+
+// TESTE BÁSICO
+console.assert(questions.length === 100, 'Deve haver 100 perguntas');
+</script>
+</body>
+</html>
